@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { Request, Response } from "express";
 import { parseRequestId } from "./reviewer-rules";
-import type { Prisma } from "../generated/prisma/client";
+import { RequestStatus, type Prisma } from "../generated/prisma/client";
 import { prisma } from "./prisma";
 import { requireAuth, requireRole, type AuthRequest } from "./auth";
 
@@ -100,8 +100,14 @@ requestRouter.get(
     try {
       const user = (request as AuthRequest).currentUser!;
 
+      const suppliedStatus = request.query.status;
+      const status = Object.values(RequestStatus).find(value => value === suppliedStatus);
+      if (suppliedStatus !== undefined && status === undefined) {
+        response.status(400).json({ error: "Choose one valid request status." });
+        return;
+      }
       const requests = await prisma.request.findMany({
-        where: { requesterId: user.id },
+        where: { requesterId: user.id, status },
         include: ownerHistory,
         orderBy: { createdAt: "desc" },
       });

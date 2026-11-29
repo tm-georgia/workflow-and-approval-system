@@ -69,7 +69,7 @@ try {
   assert.ok((await pending.json()).some((row) => row.id === item.id));
   const forbidden = await fetch(`${base}/requests/${item.id}/decision`, { method: "PATCH", headers: { Cookie: owner, "Content-Type": "application/json" }, body: JSON.stringify({ decision: "APPROVED" }) });
   assert.equal(forbidden.status, 403);
-  const decided = await fetch(`${base}/requests/${item.id}/decision`, { method: "PATCH", headers: { Cookie: reviewer, "Content-Type": "application/json" }, body: JSON.stringify({ decision: "APPROVED" }) });
+  const decided = await fetch(`${base}/requests/${item.id}/decision`, { method: "PATCH", headers: { Cookie: reviewer, "Content-Type": "application/json" }, body: JSON.stringify({ decision: "APPROVED", reason: "Within the approved budget" }) });
   assert.equal(decided.status, 200);
   const saved = await decided.json();
   const repeated = await fetch(`${base}/requests/${item.id}/decision`, { method: "PATCH", headers: { Cookie: reviewer, "Content-Type": "application/json" }, body: JSON.stringify({ decision: "REJECTED" }) });
@@ -96,6 +96,12 @@ try {
   await start();
   const newSession = await login("requester@example.test", "RequesterDemo334!");
   assert.deepEqual(await readOwn(newSession, purchase.id), beforeRestart);
+  const filtered = await fetch(base + "/requests/mine?status=RETURNED", { headers: { Cookie: newSession } });
+  assert.equal(filtered.status, 200);
+  const returned = await filtered.json();
+  assert.ok(returned.every(row => row.status === "RETURNED" && row.requesterId === purchase.requesterId));
+  assert.deepEqual(returned.find(row => row.id === purchase.id), beforeRestart);
+  console.log("PASS F06-T05: owner status filter and saved history survived a built-server restart.");
   console.log("PASS F05-T03: corrected request and three ordered events survived a built-server restart and fresh owner login.");
   const retrieved = await fetch(`${base}/requests/mine`, { headers: { Cookie: owner } });
   assert.equal(retrieved.status, 200);

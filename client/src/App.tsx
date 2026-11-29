@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./App.css";
 import ReturnedRequestForm from "./ReturnedRequestForm";
 import ReviewerWorkspace from "./ReviewerWorkspace";
@@ -36,36 +36,42 @@ function AppWorkspace() {
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-const [historyError, setHistoryError] = useState("");
-const [historyLoading, setHistoryLoading] = useState(false);
-const [loading, setLoading] = useState(true);
+  const [historyError, setHistoryError] = useState("");
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState("");
+  const historyQuery = useRef({ status: "", revision: 0 });
 
-  async function loadRequests() {
-    const response = await fetch("/api/requests/mine", {
-      credentials: "include",
-    });
-
-    if (!response.ok) {
-      throw new Error(await responseError(response));
+  async function loadRequests(failureMessage?: string) {
+    const revision = ++historyQuery.current.revision;
+    const { status } = historyQuery.current;
+    const url = status ? `/api/requests/mine?status=${encodeURIComponent(status)}` : "/api/requests/mine";
+    setHistoryLoading(true);
+    try {
+      const response = await fetch(url, { credentials: "include" });
+      if (!response.ok) throw new Error(await responseError(response));
+      const items: RequestItem[] = await response.json();
+      if (revision === historyQuery.current.revision) {
+        setRequests(items);
+        setHistoryError("");
+      }
+    } catch (caught) {
+      if (revision === historyQuery.current.revision) {
+        if (!failureMessage) throw caught;
+        setHistoryError(failureMessage);
+      }
+    } finally {
+      if (revision === historyQuery.current.revision) setHistoryLoading(false);
     }
-
-    setRequests(await response.json());
   }
 
-  async function refreshRequestHistory() {
-  setHistoryLoading(true);
-
-  try {
-    await loadRequests();
+  function changeStatusFilter(status: string) {
+    historyQuery.current.status = status;
+    setStatusFilter(status);
+    setRequests([]);
     setHistoryError("");
-  } catch {
-    setHistoryError(
-      "Request saved, but your request history could not be refreshed. Please try again."
-    );
-  } finally {
-    setHistoryLoading(false);
+    void loadRequests("Could not load request history. Please try again.");
   }
-}
   useEffect(() => {
     async function loadCurrentUser() {
       try {
@@ -125,6 +131,11 @@ const [loading, setLoading] = useState(true);
       credentials: "include",
     });
 
+    historyQuery.current.revision++;
+    historyQuery.current.status = "";
+    setStatusFilter("");
+    setHistoryError("");
+    setHistoryLoading(false);
     setUser(null);
     setRequests([]);
     setPassword("");
@@ -154,7 +165,7 @@ const [loading, setLoading] = useState(true);
     setDescription("");
     setSuccess("Request saved as Pending.");
 
-    await refreshRequestHistory();
+    await loadRequests("Request saved, but your request history could not be refreshed. Please try again.");
   } catch (caught) {
     setError(caught instanceof Error ? caught.message : "Could not submit request.");
   }
@@ -260,14 +271,24 @@ const [loading, setLoading] = useState(true);
           </section>
 
           <section className="card">
-  <h2>Request history</h2>
+            <h2>Request history</h2>
+            <label>
+              Filter by status
+              <select value={statusFilter} onChange={event => changeStatusFilter(event.target.value)}>
+                <option value="">All statuses</option>
+                <option value="PENDING">Pending</option>
+                <option value="APPROVED">Approved</option>
+                <option value="REJECTED">Rejected</option>
+                <option value="RETURNED">Returned</option>
+              </select>
+            </label>
 
   {historyError && (
     <div>
       <p className="error" role="alert">{historyError}</p>
       <button
         type="button"
-        onClick={refreshRequestHistory}
+        onClick={() => void loadRequests(historyError)}
         disabled={historyLoading}
       >
         {historyLoading ? "Refreshing..." : "Retry history"}
@@ -275,7 +296,7 @@ const [loading, setLoading] = useState(true);
     </div>
   )}
             {requests.length === 0 ? (
-              <p className="muted">You haven’t submitted any requests yet.</p>
+              !historyError && <p className="muted">{historyLoading ? "Loading request history…" : statusFilter ? "No requests match this status." : "You haven’t submitted any requests yet."}</p>
             ) : (
               <ul className="request-list">
                 {requests.map((item) => (
@@ -295,7 +316,8 @@ const [loading, setLoading] = useState(true);
                     ))}
                     {item.status === "RETURNED" && (
                       <ReturnedRequestForm request={item} onSaved={(saved) => {
-                        setRequests((items) => items.map((row) => row.id === saved.id ? saved : row));
+                        setRequests((items) => items.map((row) => row.id === saved.id ? saved : row)
+                          .filter(row => !historyQuery.current.status || row.status === historyQuery.current.status));
                       }} />
                     )}
                     {item.decidedAt && item.reviewerId != null && (
