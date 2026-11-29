@@ -20,7 +20,7 @@ The three-sprint product baseline covers authentication, submission, review, rec
 - **Sprint 2:** record decision reasons and an ordered decision history; return a request for changes; let its owner revise and resubmit it while retaining prior events.
 - **Sprint 3:** filter authorized requests and provide decision summaries/reporting; integrate and harden the complete product.
 
-The selected workflow has **one approval stage and one designated seeded Reviewer for the department’s request scope**. There is no multi-stage approval or per-request assignment screen in this baseline. A new request stores its assigned Reviewer ID. A Requester cannot edit a pending request; the planned Sprint 2 return/resubmission flow is the route for corrections. Reasons are part of the product baseline, but the team's plan places their capture and extended event history in Sprint 2. Sprint 1 still records the decision outcome, Reviewer, and time as required by its example.
+The department uses **one approval stage and one server-designated Reviewer**. Each new request stores its assignment. The owner can correct the title and description only after the Reviewer returns the request with a reason. Resubmission sends the same request back to the same queue. Sprint 1 decisions remain readable with the recorded outcome, Reviewer and time. Sprint 2 adds reasons and ordered events to subsequent decisions.
 
 ## 4. Exclusions
 
@@ -83,4 +83,6 @@ The selected workflow has **one approval stage and one designated seeded Reviewe
 
 ## 9. Implementation status
 
-F-01, F-02, and F-03 are implemented in the current sprint-staging history. Their local verification is recorded in the Sprint 1 verification documents. Sprint 2 and Sprint 3 behavior above is planned, not claimed as implemented. The F-01 and F-02 contracts disclose that they were documented retrospectively after their implementation.
+The staging source at `35ba917` contains F-01–F-05 and the Requester status filter from F-06. Owners can retrieve reasons for approval, rejection and return in their own ordered history. Clearing the filter restores all their requests. Assigned Reviewer history access and additional filter fields remain team decisions. F-07 has a contract and planned tests. The [traceability matrix](traceability.md) records execution and version separately for each requirement.
+
+**Approved baseline maintenance.** DOC-001 revised the F-02 contract before CHG-001 implementation. A saved purchase could appear to have failed when the following history read failed. The approved revision preserves the submission acknowledgement and lets the owner retry the read without creating another purchase. F-02 AC-06–AC-11 extend FR-02/FR-03. PR #52 integrated the change at `5328f22`. DEF-001 corrected long text overflow in both workspaces (PR #45, `7df0cc6`). These changes preserve the original workflow and AD-01–AD-07. The F-01/F-02 contracts retain their original retrospective timing. [F-02 contract and revision history](sprints/sprint-1/F-02-requester.md)
