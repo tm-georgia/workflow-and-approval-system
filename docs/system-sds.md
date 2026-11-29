@@ -2,7 +2,7 @@
 
 ## 1. Purpose and scope
 
-The Workflow and Approval System supports departmental purchase requests. A Requester submits a purchase request, an assigned Reviewer approves or rejects it, and the Requester can retrieve the saved status. The current Sprint 1 implementation uses one approval stage. Reasons and extended event history, return/resubmission, filtering, and reports are planned in later sprints as described in the SRS and sprint plan.
+The integrated staging source at `35ba917` supports submission, assigned review with reasons, owner correction after return, ordered history and filtering the owner's requests by current status. One approval stage completes the departmental workflow. F-07 decision summaries are at contract and test-plan stage.
 
 ## 2. Architecture and responsibilities
 
@@ -30,6 +30,10 @@ A Requester's owner relationship is separate from the assigned Reviewer and the 
 
 F-04 requires a trimmed, nonblank reason for approval and rejection and saves each decision with its ordered ReviewEvent in the same transaction. F-05 uses retained events for return/resubmission. The owner's `GET /api/requests/mine` response includes events ordered by occurrence time and event ID. Reviewer queue and decision responses do not include history; a separate Reviewer history-read permission remains undecided. Older Sprint 1 decisions remain readable without synthesized events.
 
+On return, the assigned non-owner Reviewer changes PENDING to RETURNED and appends a reasoned event. On resubmission, the owning Requester supplies a nonblank title and description. The transaction trims both, moves RETURNED to PENDING, clears reviewerId and decidedAt, and appends RESUBMITTED with a null reason. The id, owner, assignment, creation time and earlier events survive. Each write predicates on identity and expected state. A losing concurrent write returns 409 and a failed event insert rolls back the transition.
+
+The local restricted-role checks use the migration owner's explicit grants. The runtime role receives SELECT and INSERT on ReviewEvent, USAGE on its ID sequence, and UPDATE on the two editable Request columns in addition to existing privileges. Candidate migration and grant execution need separate release evidence. [F-05 verification](sprints/sprint-2/F-05-verification.md)
+
 ## 4. UI and navigation
 
 | Screen/state | Behavior |
@@ -37,6 +41,8 @@ F-04 requires a trimmed, nonblank reason for approval and rejection and saves ea
 | Sign-in | Email/password form; show/hide password; safe invalid-login message. |
 | Requester workspace | Submit title/description and view only the signed-in Requester's requests and statuses. Show loading, empty, submission-success, and safe error states. A successful submission remains successful if the subsequent history refresh fails. Display a separate history-refresh warning and provide a manual retry action with loading feedback. A successful retry updates the displayed history and clears the warning; a failed retry preserves previously displayed history and keeps the warning visible. Retrying history must not submit another request. |
 | Reviewer workspace | Show only assigned, non-self-owned pending requests; require a reason for approve/reject/return; show loading, empty, success, error, and retry states; suppress duplicate submissions. |
+| Returned request | Owner edits prefilled fields and resubmits. Both workspaces retain entered text when a submission fails. After success the assigned pending queue contains the corrected request. |
+| Request history filter | Defaults to All statuses. Select Pending, Approved, Rejected or Returned to filter by current status. A valid selection with no matches shows an empty result. Clearing restores all owned records. The client discards stale responses after selection changes. |
 | Current-user loading | Client obtains identity from `GET /api/auth/me`; it never chooses a role or owner ID. |
 
 ## 5. API conventions
@@ -49,11 +55,12 @@ The API uses JSON and safe error objects such as `{ "error": "user-safe message"
 | POST /api/auth/logout | Public | Clear the cookie; return 204. |
 | GET /api/auth/me | Signed in | Return identity from the verified session; otherwise 401. |
 | POST /api/requests | Requester | Create a PENDING request using the session owner and server-designated Reviewer. |
-| GET /api/requests/mine | Requester | Return only the current Requester's requests with oldest-first history. |
+| GET /api/requests/mine | Requester | Optionally accept one uppercase `status` value. Apply session owner and current status in the database query. Return requests newest first by createdAt, with each history oldest first by occurredAt then id. Omit status to clear. A valid filter with zero matches returns 200 and `[]`. Empty, unknown or repeated status returns 400 after access checks. |
 | GET /api/requests/pending | Assigned Reviewer | Return only assigned, non-self-owned pending requests. |
 | PATCH /api/requests/:id/decision | Assigned Reviewer | Approve/reject/return a pending request with a nonblank reason; persist status and event atomically. |
+| PATCH /api/requests/:id/resubmit | Owning Requester | Revise and resubmit the same RETURNED request. Respond with the updated row and ordered history. |
 
-Use 401 for missing/invalid sessions, 403 for forbidden role/ownership/assignment, 400 for invalid input, 404 for missing records, 409 for a request already decided, and a generic 500 for unexpected failures. The F-01/F-02/F-03 contracts define endpoint-specific shapes and boundary behavior.
+Use 401 for missing or invalid sessions, 403 for forbidden role, ownership or assignment, 400 for invalid input, 404 for a missing request, 409 for an ineligible workflow state or a lost transition race, and a generic 500 for unexpected failures. The feature contracts linked from the [matrix](traceability.md) define endpoint-specific shapes and boundary behavior.
 
 ## 6. Role and permission matrix
 
@@ -65,7 +72,8 @@ Use 401 for missing/invalid sessions, 403 for forbidden role/ownership/assignmen
 | List own requests | Denied | Own records only | Denied |
 | View pending review queue | Denied | Denied | Assigned, non-self-owned records only |
 | Approve/reject/return | Denied | Denied | Assigned non-owner; pending-only; requires a reason |
-| Read request history | Denied | Own requests only | Not currently exposed |
+| Filter and read request history | Denied | Own requests only | Not currently exposed |
+| Edit and resubmit | Denied | Own RETURNED request only | Denied |
 
 All authorization is enforced by the API and database predicates, not merely by hidden buttons.
 
@@ -75,18 +83,11 @@ Passwords are checked using bcryptjs; only hashes are stored. Successful login i
 
 `DATABASE_URL` and `JWT_SECRET` are supplied through environment variables. Keep local values in the ignored `server/.env` and deployment values in a secret manager. Never commit secrets or include them in client code or submitted evidence.
 
-## 8. Reproducibility and planned GCP design
+## 8. Reproducibility and deployment
 
 The README documents dependency installation, local environment configuration, PostgreSQL setup, Prisma migration/seed, development run, production build, and test commands. Synthetic seeded accounts are used.
 
-For Lab 5, the intended design is:
-- Cloud Run for the containerized web/API service, serving the client and API on one origin.
-- Cloud SQL for PostgreSQL with persistent managed storage.
-- Secret Manager for `DATABASE_URL` and `JWT_SECRET`.
-- Artifact Registry for built container images.
-- Cloud Build for build/test and repeatable deployment steps.
-
-The app reads configuration from its environment and stores durable data in PostgreSQL rather than the disposable container filesystem. Actual Docker, CI/CD, and GCP resources are Lab 5 work.
+The Lab 5 deployment uses a public Cloud Run frontend with a same-origin proxy to an IAM-protected backend, Cloud SQL for durable PostgreSQL storage, Secret Manager for credentials, Artifact Registry for images and GitHub Actions for release checks and deployment. The historical deployment record identifies its own release and image. Verifying the Deliverable 2 candidate requires its SHA, applied migrations and runtime grants, and an end-to-end check on that build. [Deployment and release record](labs/lab05/issue07-automated-deployment.md)
 
 ## 9. Current implementation status
 
@@ -116,4 +117,4 @@ CHG-001 verification results:
 
 These CHG-001 client test results are separate from the earlier Sprint 1 baseline counts above. They should not be added together as though they were one test run.
 
-F-04–F-07 are planned future work; their full acceptance criteria and executable tests are created before implementation in their respective sprints.
+F-04 and F-05 are integrated, as is F-06 filtering by current status on the Requester's history. F-07 proposes an owner-scoped aggregate of persisted approvals, rejections and returns. Its endpoint, audience, repeat-return and legacy counting rules await agreement. The [F-07 contract](sprints/sprint-3/F-07-decision-summaries.md) defines F07-T01–T04. The [traceability matrix](traceability.md) identifies the executed scope and candidate gaps.

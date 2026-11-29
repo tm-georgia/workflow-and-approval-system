@@ -1,6 +1,6 @@
 # Part D — Three-Sprint Plan
 
-**Baseline decision recorded 13 November 2026:** the team uses one assigned Reviewer and one approval stage for departmental purchase requests. Reasons and extended history, return/resubmission, filtering, and reporting are part of the whole-product scope and are allocated below. F-01 through F-03 remain Sprint 1. This plan distinguishes the implemented Sprint 1 increment from future work.
+**Baseline decision recorded 13 November 2026.** The team chose one assigned Reviewer and one approval stage for departmental purchase requests. The original allocation below keeps F-01 through F-03 in Sprint 1. The current status section records which later increments have since been integrated.
 
 ## Sprint allocation
 
@@ -15,7 +15,7 @@
 - **Reviewer assignment:** one server-designated seeded Reviewer is assigned to every new request in the selected department scope. The API enforces assignment; users cannot select or spoof it.
 - **Approval stages:** one Reviewer decision is the complete chain for this bounded context. Additional stages are not in the agreed baseline.
 - **Editing:** a Requester cannot edit a pending request. In Sprint 2, the Reviewer may return a request with a reason; its owner may then revise and resubmit it. Previous events remain recorded.
-- **Reasons/history:** Sprint 1 records status, deciding Reviewer, and decision time. Sprint 2 adds reasons and ordered review events, including returns/resubmissions. This schedules the Theme 5 reason/history capability without misrepresenting it as already implemented.
+- **Reasons/history:** Sprint 1 records status, deciding Reviewer, and decision time. Sprint 2 adds reasons and ordered review events, including returns and resubmissions. Historical Sprint 1 decisions retain their original metadata.
 
 ## Team workflow and checkpoints
 
@@ -25,4 +25,4 @@ Deliverable 2 is due 29 November and requires completed Sprint 2 plus tested Spr
 
 ## Current status
 
-F-01, F-02, and F-03 are implemented and locally verified in the available sprint-staging history. Their verification report records the tested version and results; verify again on the eventual release commit. F-04 through F-07 are planned future work and are not claimed as implemented.
+At the 29 November checkpoint, staging `35ba917` includes F-01–F-05 and the F-06 Requester status filter. F-07 has its contract and four planned tests. The [Part C record](sprint-3/part-c-verification.md) documents the local walkthrough, results and remaining work. The [Part D matrix](../traceability.md) distinguishes staging source, executed tests and deployed evidence. Candidate verification remains due on an identified build.
