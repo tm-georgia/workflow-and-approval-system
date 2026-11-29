@@ -1,1 +1,4 @@
 client/docker-entrypoint.d/*.envsh text eol=lf
+# Package the same reviewed Prisma SQL bytes on Windows and Linux.
+server/prisma/migrations/**/migration.sql text eol=lf
+server/prisma/grants/*.sql text eol=lf

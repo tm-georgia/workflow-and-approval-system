@@ -304,7 +304,7 @@ test('OCI provenance registry reads reuse publish authentication only in child p
   assert.equal(process.env.DOCKER_CONFIG, envBefore);
   for (const RUNNER_TEMP of [undefined, '', 'relative/path']) rejectsProvenance(() => registryReader({ RUNNER_TEMP }));
   const workflow = parse(readFileSync(new URL('../../.github/workflows/deploy.yml', import.meta.url), 'utf8'));
-  assert.equal(workflow.jobs.deploy.steps.find(step => step.name === 'Upload immutable images').env.DOCKER_CONFIG,
+  assert.equal(workflow.jobs.publish.steps.find(step => step.name === 'Upload immutable images').env.DOCKER_CONFIG,
     '${{ runner.temp }}/lab5-docker');
 });
 
@@ -615,6 +615,15 @@ test('deployment workflow is main-only, disabled by default, serial and approval
   assert.equal(workflow.concurrency['cancel-in-progress'], false);
   assert.deepEqual(workflow.jobs.deploy.permissions, { contents: 'read', 'id-token': 'write' });
   assert.equal(workflow.jobs.verify.permissions['id-token'], undefined);
+  assert.equal(workflow.jobs.publish.needs, 'verify');
+  assert.equal(workflow.jobs.publish.environment, 'lab5-production');
+  assert.equal(workflow.jobs.deploy.needs, 'publish');
+  const steps = workflow.jobs.deploy.steps;
+  const wait = steps.findIndex(step => step.run === 'node deploy/release.mjs wait-for-database');
+  const rollout = steps.findIndex(step => step.run === 'node deploy/release.mjs deploy');
+  assert.ok(wait >= 0 && wait < steps.findIndex(step => step.id === 'auth') && wait < rollout);
+  assert.equal(steps[rollout].env.GH_TOKEN, '${{ github.token }}');
+  assert.equal(workflow.jobs.deploy.env.PUBLISHED_IMAGES, '${{ needs.publish.outputs.images }}');
   const auth = workflow.jobs.deploy.steps.find(step => step.id === 'auth');
   assert.equal(auth.with.create_credentials_file, false);
   assert.equal(auth.with.export_environment_variables, false);

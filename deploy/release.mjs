@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { databasePolicy, readReceipt, receiptBinding, withDatabaseApproval } from './database-release.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +16,6 @@ export const settings = Object.freeze({
   registry: 'asia-southeast1-docker.pkg.dev/cpe334-workflow-approval-2026/workflow-approval',
   frontend: 'https://workflow-frontend-wkjzb522ga-as.a.run.app',
   backend: 'https://workflow-backend-wkjzb522ga-as.a.run.app',
-  schemaBase: 'ef521b600b3548449487df7eeda5f5cea076c4a1',
 });
 export const targets = Object.freeze([
   { name: 'operations', context: 'server', target: 'operations' },
@@ -351,13 +352,20 @@ export async function smoke(expectedSha, request = fetch) {
 
 export async function main(mode, env = process.env) {
   const context = releaseContext(env);
-  if (!['build', 'publish', 'deploy'].includes(mode)) throw new Error('Choose build, publish or deploy.');
+  if (!['build', 'publish', 'wait-for-database', 'deploy'].includes(mode)) throw new Error('Unknown release phase.');
   if (env.GITHUB_ACTIONS !== 'true') throw new Error('Execution is limited to the approved GitHub workflow; local tests use pure functions.');
   if (command('git', ['rev-parse', 'HEAD']) !== context.sha) throw new Error('Checkout does not match released SHA.');
   if (command('git', ['status', '--porcelain'])) throw new Error('The release checkout must contain no changed or untracked source.');
-  // This metadata-only release must never silently introduce a migration.
-  if (command('git', ['diff', '--name-only', settings.schemaBase, 'HEAD', '--', 'server/prisma/schema.prisma', 'server/prisma/migrations'])) {
-    throw new Error('Schema changes need a separate reviewed migration plan.');
+  const policy = databasePolicy(command);
+  if (mode === 'wait-for-database') {
+    if (policy === 'baseline') return;
+    const images = verifiedImages(JSON.parse(env.PUBLISHED_IMAGES), context);
+    for (let minute = 0; minute < 120; minute++) {
+      assertCurrentMain(context.sha);
+      if (await readReceipt(context, images, env.OPERATIONS_PLATFORM, env)) return;
+      await delay(60000);
+    }
+    throw new Error('Timed out waiting for the database operator receipt.');
   }
   if (mode === 'build') {
     for (const item of targets) {
@@ -383,13 +391,37 @@ export async function main(mode, env = process.env) {
       save('images.json', { sha: context.sha, tag: context.tag, images });
       console.log(name + ': ' + images[name]);
     }
-    save('images.json', { sha: context.sha, tag: context.tag, images });
+    const record = { sha: context.sha, tag: context.tag, images };
+    save('images.json', record);
+    if (policy === 'deliverable-2') {
+      const read = registryReader(env);
+      const platform = resolvePlatformImage('operations', images.operations, read);
+      read('docker', ['pull', '--platform=linux/amd64', platform]);
+      const identity = read('docker', ['image', 'inspect', '--format',
+        '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}', platform]);
+      if (identity !== 'linux/amd64 ' + context.sha) throw new Error('Wrong operations image revision or platform.');
+      save('operations-binding.json', receiptBinding(context, images, platform));
+    }
     return;
   }
-  const images = verifiedImages(load('images.json'), context);
+  const record = JSON.parse(env.PUBLISHED_IMAGES);
+  const images = verifiedImages(record, context);
+  save('images.json', record);
   // Resolve all application containers before changing either service. Each child
   // is fetched from the exact approved package and bound to its parent by hash.
+  command('docker', ['login', '--username=oauth2accesstoken', '--password-stdin', 'asia-southeast1-docker.pkg.dev'],
+    { input: env.CLOUDSDK_AUTH_ACCESS_TOKEN + '\n', env: { DOCKER_CONFIG: path.join(env.RUNNER_TEMP, 'lab5-docker') } });
   const readRegistry = registryReader(env);
+  return withDatabaseApproval(policy, () => {
+    const platform = resolvePlatformImage('operations', images.operations, readRegistry);
+    return readReceipt(context, images, platform, env);
+  }, receipt => {
+    if (receipt) save('migration-evidence.json', receipt);
+    return deployServices(context, images, readRegistry);
+  });
+}
+
+async function deployServices(context, images, readRegistry) {
   const platformImages = Object.fromEntries(['backend', 'frontend', 'token-helper']
     .map(name => [name, resolvePlatformImage(name, images[name], readRegistry)]));
   const before = {};

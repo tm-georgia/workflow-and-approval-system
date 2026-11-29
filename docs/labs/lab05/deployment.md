@@ -1,5 +1,7 @@
 # Lab 5 - Cloud Readiness and Deployment Notes
 
+**Deliverable 2 release procedure, local implementation for review.** The [migration rehearsal and operator handoff](../../sprints/sprint-2/deliverable-2-migration-rehearsal.md) specifies the exact reviewed database objects, operations image binding, migration order, runtime privilege checks and signed operator receipt required by the updated release gate. The historical production executions below retain their original scope. A successor main commit and deployment run must record new target-database evidence before rollout.
+
 
 
 ## 1. Purpose
