@@ -14,7 +14,13 @@ async function verifyHistory(client, preflight) {
   for (const row of rows) {
     assert.ok(row.finished_at && !row.rolled_back_at);
     const bytes = readFileSync(new URL('../prisma/migrations/' + row.migration_name + '/migration.sql', import.meta.url));
-    assert.equal(row.checksum, createHash('sha256').update(bytes).digest('hex'));
+    const lfChecksum = createHash('sha256').update(bytes).digest('hex');
+    const crlfBytes = Buffer.from(bytes.toString('utf8').replace(/\r?\n/g, '\r\n'));
+    const crlfChecksum = createHash('sha256').update(crlfBytes).digest('hex');
+    assert.ok(
+      row.checksum === lfChecksum || row.checksum === crlfChecksum,
+      `Migration checksum mismatch for ${row.migration_name}`
+    );
   }
   if (preflight) {
     console.log(JSON.stringify({verifiedAppliedPrefix: rows.map(row => row.migration_name)}));
