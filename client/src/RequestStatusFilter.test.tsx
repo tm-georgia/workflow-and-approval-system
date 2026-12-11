@@ -36,8 +36,13 @@ it("F06-T04 selects matching history, shows no matches, and clears to all status
   await user.selectOptions(select, "All statuses");
   expect(await screen.findByText("Office desk")).toBeVisible();
   expect(screen.getByText("Desk chairs")).toBeVisible();
-  expect(reads).toEqual(["/api/requests/mine", "/api/requests/mine?status=RETURNED",
-    "/api/requests/mine?status=APPROVED", "/api/requests/mine"]);
+  expect(reads).toEqual([
+  "/api/requests/mine",
+  "/api/requests/mine/decision-summary",
+  "/api/requests/mine?status=RETURNED",
+  "/api/requests/mine?status=APPROVED",
+  "/api/requests/mine",
+]);
 });
 
 it("F06-T04 keeps the cleared list when an earlier filtered read arrives late", async () => {
