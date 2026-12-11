@@ -3,24 +3,26 @@
 **CPE 334 — Workflow and Approval System**
 
 A web-based departmental purchase request and approval system.
-
-**Integrated staging source:** `82a6890`
+**Integrated product feature baseline:** `82a6890`
+**Latest staging merge:** `7073cb0`
 
 ## Features
 
-The integrated staging source contains the following features:
+The integrated product feature baseline contains the following features:
 
 | Feature | Description | Status |
 |---|---|---|
 | F-01 | User authentication and role-based access | Integrated |
 | F-02 | Request submission and requester workspace | Integrated |
-| F-03 | Assigned review, approval and rejection with decision reasons | Integrated |
+| F-03 | Assigned review, approval and rejection | Integrated |
 | F-04 | Decision reasons and ordered review history | Integrated |
 | F-05 | Return requests for correction and requester resubmission | Integrated |
 | F-06 | Filter the requester's own requests by current status | Integrated |
 | F-07 | Display approved, rejected, returned and total decision counts for the authenticated requester | Integrated |
 
 F-07 provides a decision summary for the signed-in Requester. The backend restricts access to authenticated Requesters and calculates counts from their own requests. Legacy approvals and rejections without corresponding history events are included exactly once.
+
+The latest staging merge also includes a one-time UAT account provisioning utility through PR #75. This is a separate operational change, not an additional product feature. Its inclusion in staging does not mean it has been executed or that production accounts have been modified.
 
 ## Local prerequisites
 
@@ -130,7 +132,23 @@ npm run build
 
 Frontend tests simulate API responses. Backend tests and the optional built-server smoke check establish real database behavior.
 
-Full commands, results, and local version identity are recorded in the [Sprint 1 verification report](docs/sprints/sprint-1/verification.md).
+### Latest recorded automated verification
+
+The latest full automated verification was completed on local commit `0aea2fb`:
+
+| Verification | Result |
+|---|---|
+| Backend tests | 113/113 passed across 10 test files |
+| Frontend tests | 38/38 passed across 7 test files |
+| Combined tests | **151/151 passed** |
+| F-07 backend tests | 5/5 passed |
+| F-07 frontend tests | 5/5 passed |
+| Frontend production build | Successful |
+| Backend production build | Successful, including TypeScript type checking |
+
+These results document local test and build execution on `0aea2fb`. They do not establish that the final deployed production candidate has passed runtime, database persistence, migration, or release verification.
+
+Full historical commands, results, and version provenance are recorded in the [requirements traceability matrix](docs/traceability.md). Earlier Sprint 1 and Sprint 2 verification records retain their original execution versions.
 
 ## F-07 decision summary
 
@@ -158,7 +176,9 @@ server/test/decision-summary.test.ts
 client/src/DecisionSummary.test.tsx
 ```
 
-These test files are present in the integrated source. Their execution results on `82a6890` are not recorded here. Refer to the traceability matrix for the recorded verification evidence and remaining verification gaps.
+Both test files passed all five tests on local commit `0aea2fb`. Manual local UAT on the integrated F-07 source at `82a6890` also confirmed Requester access (200), Reviewer access (403), and signed-out access (401).
+
+Refer to the [traceability matrix](docs/traceability.md) for the recorded verification evidence and remaining verification gaps.
 
 ## Documentation and acceptance
 
@@ -176,4 +196,6 @@ Review the following documents before claiming acceptance:
 
 Teammate review and Git submission/integration remain separate approval steps.
 
-Deployment verification of the final candidate, including runtime and persistence checks, must be completed and documented before claiming final deployment acceptance.
+The one-time UAT account provisioning utility introduced through PR #75 is an operational task separate from normal application startup and product deployment. It must be handled through a separately controlled procedure.
+
+Deployment verification of the final candidate, including runtime access, database persistence, migration and grant checks, and end-to-end workflow continuity, must be completed and documented before claiming final deployment acceptance.

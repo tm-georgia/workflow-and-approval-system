@@ -1,22 +1,26 @@
 # F-07 — Decision summaries and reports
 
-**Deliverable 2 Part C, draft for teammate review, 29 November 2026.** The [feature inventory](../../features.md) assigns FR-10, BR-09 and NFR-01–04 to F-07. It depends on persisted decisions and ordered F-04/F-05 history and the F-06 authorization scope.
+**Deliverable 2 Part C, updated draft for teammate review, 11 December 2026.** The [feature inventory](../../features.md) assigns FR-10, BR-09 and NFR-01–04 to F-07. It depends on persisted decisions and ordered F-04/F-05 history and the F-06 authorization scope.
 
 ## Requirements
 
-**FR-10 — Decision summaries:** Authorized users can view summaries calculated from persisted decisions within their permitted scope.
+**FR-10 — Decision summaries:** An authenticated Requester can view a summary calculated from persisted decisions belonging to their own requests.
 
-**BR-09 — Report authorization:** A decision summary includes only records the requesting user is authorized to see.
+**BR-09 — Report authorization:** A decision summary includes only records the requesting user is authorized to see. The current F-07 scope is Requester-only; Reviewer access is not included.
 
 The [SRS](../../srs.md) also specifies **NFR-01 — Reject unauthenticated access**, **NFR-02 — Enforce role and ownership**, **NFR-03 — Persist workflow data**, and **NFR-04 — Protect credentials and secrets**.
 
-## Proposed UI, API and counting rules
+## UI, API and counting rules
 
-Start with a Requester-only summary in My requests. Proposed endpoint: `GET /api/requests/mine/decision-summary`. Derive the owner from the authenticated session before aggregating. Display labeled counts for approvals, rejections and returns, including zeros, plus a total. Provide loading, error and retry states. The read does not write requests or events. A Reviewer summary requires a separately agreed read scope.
+The implemented summary is available to Requesters in My requests. The API endpoint is `GET /api/requests/mine/decision-summary`. The owner is derived from the authenticated session, not from a caller-supplied owner ID.
 
-Count persisted APPROVED, REJECTED and RETURNED actions. Each recorded return counts once, even when the owner subsequently resubmits. RESUBMITTED and PENDING contribute zero review decisions. For a Sprint 1 final decision with recorded Reviewer and decision time but no events, count the stored approval or rejection once. The team must confirm these counting rules before implementation. Return only aggregate integers; individual reasons, request details and user credentials are unnecessary for this report.
+The summary displays labeled counts for approvals, rejections and returns, including zero values, plus a total. The UI provides loading and error handling. The summary is a read operation and does not write requests or events. Reviewer summary access is outside the current scope and would require a separately agreed authorization change.
 
-## Acceptance criteria and planned tests
+Count persisted APPROVED, REJECTED and RETURNED actions. Each recorded return counts once, even when the owner subsequently resubmits. RESUBMITTED and PENDING contribute zero review decisions. For a Sprint 1 final decision with a recorded Reviewer and decision time but no events, count the stored approval or rejection once.
+
+The report returns aggregate counts only. Individual reasons, request details and user credentials are not required in the response.
+
+## Acceptance criteria and tests
 
 | AC | Test | Setup, action and expected outcome |
 |---|---|---|
@@ -25,4 +29,20 @@ Count persisted APPROVED, REJECTED and RETURNED actions. Each recorded return co
 | F07-AC03 | F07-T03, persistence | Add a legacy final decision without events and a current final decision with an event. Count each once, restart, and verify the same totals via a fresh session. |
 | F07-AC04 | F07-T04, UI and response contract | Render the returned counts, including zero. Simulate failure and retry. Verify only agreed count fields appear in the API response and the UI recovers without mutation. |
 
-**Done** when the team confirms counting and read scope, the report uses the existing persisted data, all four planned tests and regressions pass, and a teammate reviews the tested version. This checkpoint delivers the contract and test plan.
+## Verification status
+
+The F-07 implementation was integrated into `sprint-staging` at `82a6890`.
+
+Manual UAT at `82a6890` confirmed that the Requester summary returned HTTP 200 with Approved 2, Rejected 1, Returned 1 and Total 4. A Reviewer received 403, and a signed-out request received 401.
+
+Automated verification was subsequently completed on local commit `0aea2fb`:
+
+- F-07 backend tests: 5/5 passed.
+- F-07 frontend tests: 5/5 passed.
+- Full backend suite: 113/113 tests passed across 10 test files.
+- Full frontend suite: 38/38 tests passed across 7 test files.
+- Frontend and backend builds completed successfully; backend typecheck passed.
+
+These results establish the recorded test and build outcomes for `0aea2fb`; they do not establish that the final deployed candidate has passed persistence, restart, or production-runtime verification.
+
+**Done** when the Requester-only read scope and counting rules are retained, the report uses existing persisted data, the planned acceptance scenarios and regression tests pass, and a teammate reviews the tested version. The recorded automated tests and manual UAT provide implementation evidence. Final deployed-candidate persistence and restart verification remain outstanding.
