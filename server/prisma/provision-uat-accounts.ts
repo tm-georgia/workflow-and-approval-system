@@ -11,7 +11,7 @@ const requesterAEmail = "requester-a@example.test";
 const requesterBEmail = "requester-b@example.test";
 const reviewerEmail = "reviewer@example.test";
 
-const expectedDatabaseUser = "workflow_runtime";
+const expectedDatabaseUser = "workflow_uat_provisioner";
 const expectedDatabaseName = "workflow";
 const expectedDatabaseHost =
     "/cloudsql/cpe334-workflow-approval-2026:asia-southeast1:workflow-db";
@@ -107,6 +107,24 @@ if (
     throw new Error(
         "Unexpected database connection configuration.",
     );
+}
+// 3. Verify the actual PostgreSQL identity.
+currentStage = "database_identity_check";
+
+const identity = await client.query<{
+    role: string;
+    database: string;
+}>(
+    `SELECT
+        current_user AS role,
+        current_database() AS database`,
+);
+
+if (
+    identity.rows[0]?.role !== expectedDatabaseUser ||
+    identity.rows[0]?.database !== expectedDatabaseName
+) {
+    throw new Error("Unexpected database identity.");
 }
         // 4. Begin the transaction.
         currentStage = "transaction_start";
