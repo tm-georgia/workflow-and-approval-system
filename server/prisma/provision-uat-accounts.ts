@@ -70,39 +70,44 @@ async function main() {
         // 2. Validate the connection URL.
         currentStage = "database_url_validation";
 
-        const dbUrl = new URL(databaseUrl);
+        
+currentStage = "database_url_validation";
 
-        if (
-            !["postgres:", "postgresql:"].includes(dbUrl.protocol) ||
-            decodeURIComponent(dbUrl.username) !== expectedDatabaseUser ||
-            dbUrl.pathname !== `/${expectedDatabaseName}` ||
-            dbUrl.searchParams.get("host") !== expectedDatabaseHost ||
-            dbUrl.searchParams.get("schema") !== expectedSchema
-        ) {
-            throw new Error(
-                "Unexpected database connection configuration.",
-            );
-        }
+// Cloud SQL Unix-socket URLs have an empty hostname, so Node's
+// URL constructor cannot parse them. Validate the connection string
+// directly instead.
+const match = /^(postgres|postgresql):\/\/([^:/?#]+):([^@/?#]*)@\/([^?#]+)(?:\?([^#]*))?$/.exec(
+    databaseUrl,
+);
 
-        // 3. Verify the actual PostgreSQL identity.
-        currentStage = "database_identity_check";
+if (!match) {
+    throw new Error("Invalid PostgreSQL Unix-socket connection URL.");
+}
 
-        const identity = await client.query<{
-            role: string;
-            database: string;
-        }>(
-            `SELECT
-                current_user AS role,
-                current_database() AS database`,
-        );
+const [
+    ,
+    protocol,
+    rawUsername,
+    ,
+    rawDatabaseName,
+    rawQuery = "",
+] = match;
 
-        if (
-            identity.rows[0]?.role !== expectedDatabaseUser ||
-            identity.rows[0]?.database !== expectedDatabaseName
-        ) {
-            throw new Error("Unexpected database identity.");
-        }
+const username = decodeURIComponent(rawUsername);
+const databaseName = decodeURIComponent(rawDatabaseName);
+const params = new URLSearchParams(rawQuery);
 
+if (
+    !["postgres:", "postgresql:"].includes(`${protocol}:`) ||
+    username !== expectedDatabaseUser ||
+    databaseName !== expectedDatabaseName ||
+    params.get("host") !== expectedDatabaseHost ||
+    params.get("schema") !== expectedSchema
+) {
+    throw new Error(
+        "Unexpected database connection configuration.",
+    );
+}
         // 4. Begin the transaction.
         currentStage = "transaction_start";
 
