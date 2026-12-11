@@ -12,7 +12,8 @@
     "generate": "prisma generate",
     "migrate": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
-    "provision:users": "tsx prisma/provision-users.ts"
+    "provision:users": "tsx prisma/provision-users.ts",
+    "provision:uat-accounts": "tsx prisma/provision-uat-accounts.ts"
   },
   "keywords": [],
   "author": "",
