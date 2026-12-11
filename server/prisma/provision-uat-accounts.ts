@@ -45,7 +45,29 @@ async function main() {
     try {
         await client.connect();
         connected = true;
+                const dbUrl = new URL(databaseUrl);
 
+        if (
+            !["postgres:", "postgresql:"].includes(dbUrl.protocol) ||
+            decodeURIComponent(dbUrl.username) !== "workflow_runtime" ||
+            dbUrl.pathname !== "/workflow" ||
+            dbUrl.searchParams.get("host") !==
+                "/cloudsql/cpe334-workflow-approval-2026:asia-southeast1:workflow-db" ||
+            dbUrl.searchParams.get("schema") !== "public"
+        ) {
+            throw new Error("Unexpected database connection configuration.");
+        }
+
+        const identity = await client.query(
+            "SELECT current_user AS role, current_database() AS database",
+        );
+
+        if (
+            identity.rows[0].role !== "workflow_runtime" ||
+            identity.rows[0].database !== "workflow"
+        ) {
+            throw new Error("Unexpected database identity.");
+        }
         await client.query("BEGIN");
         transaction = true;
 
