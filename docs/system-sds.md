@@ -2,7 +2,7 @@
 
 ## 1. Purpose and scope
 
-The integrated staging source at `35ba917` supports submission, assigned review with reasons, owner correction after return, ordered history and filtering the owner's requests by current status. One approval stage completes the departmental workflow. F-07 decision summaries are at contract and test-plan stage.
+The integrated staging source at `82a6890` supports submission, assigned review with reasons, owner correction after return, ordered history, filtering the Requester's requests by current status, and Requester decision summaries. One approval stage completes the departmental workflow. F-07 provides authenticated Requesters with aggregate counts of approved, rejected and returned decisions, together with their total decisions, for their own requests.
 
 ## 2. Architecture and responsibilities
 
@@ -43,6 +43,7 @@ The local restricted-role checks use the migration owner's explicit grants. The 
 | Reviewer workspace | Show only assigned, non-self-owned pending requests; require a reason for approve/reject/return; show loading, empty, success, error, and retry states; suppress duplicate submissions. |
 | Returned request | Owner edits prefilled fields and resubmits. Both workspaces retain entered text when a submission fails. After success the assigned pending queue contains the corrected request. |
 | Request history filter | Defaults to All statuses. Select Pending, Approved, Rejected or Returned to filter by current status. A valid selection with no matches shows an empty result. Clearing restores all owned records. The client discards stale responses after selection changes. |
+| Decision summary | Show the signed-in Requester's approved, rejected, returned and total decision counts. Show loading and error/retry states. Summary data is scoped to the authenticated Requester. |
 | Current-user loading | Client obtains identity from `GET /api/auth/me`; it never chooses a role or owner ID. |
 
 ## 5. API conventions
@@ -59,6 +60,7 @@ The API uses JSON and safe error objects such as `{ "error": "user-safe message"
 | GET /api/requests/pending | Assigned Reviewer | Return only assigned, non-self-owned pending requests. |
 | PATCH /api/requests/:id/decision | Assigned Reviewer | Approve/reject/return a pending request with a nonblank reason; persist status and event atomically. |
 | PATCH /api/requests/:id/resubmit | Owning Requester | Revise and resubmit the same RETURNED request. Respond with the updated row and ordered history. |
+| GET /api/requests/mine/decision-summary | Authenticated Requester | Return approved, rejected, returned and total decision counts for the session owner. Legacy approvals and rejections without corresponding history events are included exactly once. |
 
 Use 401 for missing or invalid sessions, 403 for forbidden role, ownership or assignment, 400 for invalid input, 404 for a missing request, 409 for an ineligible workflow state or a lost transition race, and a generic 500 for unexpected failures. The feature contracts linked from the [matrix](traceability.md) define endpoint-specific shapes and boundary behavior.
 
@@ -74,7 +76,7 @@ Use 401 for missing or invalid sessions, 403 for forbidden role, ownership or as
 | Approve/reject/return | Denied | Denied | Assigned non-owner; pending-only; requires a reason |
 | Filter and read request history | Denied | Own requests only | Not currently exposed |
 | Edit and resubmit | Denied | Own RETURNED request only | Denied |
-
+| View decision summary | Denied | Own requests only | Denied |
 All authorization is enforced by the API and database predicates, not merely by hidden buttons.
 
 ## 7. Authentication and secrets
@@ -94,6 +96,8 @@ The Lab 5 deployment uses a public Cloud Run frontend with a same-origin proxy t
 F-01, F-02, and F-03 are implemented and integrated into the Sprint 1 workflow.
 
 The earlier Sprint 1 verification report records 55 backend and 19 frontend tests passing, along with builds/typechecks and database-backed restart smoke checks. These results represent the earlier Sprint 1 verification baseline.
+
+F-04 and F-05 are also integrated, providing decision reasons, ordered review history, return and resubmission. F-06 provides a current-status filter on the Requester's own request list. F-07 is integrated in the frontend and backend at `82a6890`. The Requester workspace displays approved, rejected, returned and total decision counts for the signed-in Requester's own requests. The `GET /api/requests/mine/decision-summary` endpoint requires an authenticated Requester; Reviewer access is rejected with 403 and signed-out access with 401. Legacy approvals and rejections without corresponding history events are included exactly once. Manual local UAT confirmed Requester access (200), Reviewer access (403), signed-out access (401), and counts of Approved 2, Rejected 1, Returned 1 and Total 4. Automated frontend and backend test files are present, but their execution results on this version are not recorded here. See the [F-07 contract](sprints/sprint-3/F-07-decision-summaries.md) and [traceability matrix](traceability.md) for requirement details and verification evidence.
 
 ### CHG-001 — Requester history recovery
 

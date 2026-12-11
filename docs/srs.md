@@ -83,6 +83,10 @@ The department uses **one approval stage and one server-designated Reviewer**. E
 
 ## 9. Implementation status
 
-The staging source at `35ba917` contains F-01–F-05 and the Requester status filter from F-06. Owners can retrieve reasons for approval, rejection and return in their own ordered history. Clearing the filter restores all their requests. Assigned Reviewer history access and additional filter fields remain team decisions. F-07 has a contract and planned tests. The [traceability matrix](traceability.md) records execution and version separately for each requirement.
+The integrated staging source at `82a6890` contains F-01–F-07. F-01–F-05 support authentication, request submission, approval and rejection, decision reasons, ordered review history, return and resubmission. F-06 provides the Requester with a current-status filter on their own request list. Clearing the filter restores all their requests.
+
+F-07 is integrated in both the frontend and backend. Authenticated Requesters can view approved, rejected, returned and total decision counts for their own requests. The API restricts access to the Requester role and rejects unauthenticated users and Reviewers. Legacy approvals and rejections without corresponding history events are included exactly once in the summary.
+
+The implementation and automated tests are recorded in the source repository. The [traceability matrix](traceability.md) records execution evidence and the version tested separately for each requirement.
 
 **Approved baseline maintenance.** DOC-001 revised the F-02 contract before CHG-001 implementation. A saved purchase could appear to have failed when the following history read failed. The approved revision preserves the submission acknowledgement and lets the owner retry the read without creating another purchase. F-02 AC-06–AC-11 extend FR-02/FR-03. PR #52 integrated the change at `5328f22`. DEF-001 corrected long text overflow in both workspaces (PR #45, `7df0cc6`). These changes preserve the original workflow and AD-01–AD-07. The F-01/F-02 contracts retain their original retrospective timing. [F-02 contract and revision history](sprints/sprint-1/F-02-requester.md)
