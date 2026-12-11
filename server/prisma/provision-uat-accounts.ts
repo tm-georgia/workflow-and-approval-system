@@ -70,19 +70,16 @@ async function main() {
         // 2. Validate the connection URL.
         currentStage = "database_url_validation";
 
+        // Cloud SQL Unix-socket URLs have an empty hostname, so Node's
+        // URL constructor cannot parse them. Validate the connection string
+        // directly instead.
+        const match = /^(postgres|postgresql):\/\/([^:/?#]+):([^@/?#]*)@\/([^?#]+)(?:\?([^#]*))?$/.exec(
+            databaseUrl,
+        );
 
-currentStage = "database_url_validation";
-
-// Cloud SQL Unix-socket URLs have an empty hostname, so Node's
-// URL constructor cannot parse them. Validate the connection string
-// directly instead.
-const match = /^(postgres|postgresql):\/\/([^:/?#]+):([^@/?#]*)@\/([^?#]+)(?:\?([^#]*))?$/.exec(
-    databaseUrl,
-);
-
-if (!match) {
-    throw new Error("Invalid PostgreSQL Unix-socket connection URL.");
-}
+        if (!match) {
+            throw new Error("Invalid PostgreSQL Unix-socket connection URL.");
+        }
 
 const [
     ,
