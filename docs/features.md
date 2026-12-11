@@ -1,6 +1,8 @@
 # Part B — Feature Inventory
 
-The inventory describes the departmental purchase workflow in the integrated staging source at `82a6890`. Historical checkpoints and test execution records are retained separately in the [matrix](traceability.md), which identifies the version and environment for each executed check.
+The inventory describes the departmental purchase workflow and its integrated product feature baseline at `82a6890`, which contains F-01 through F-07. Subsequent staging changes are tracked separately so that operational utilities are not confused with product features. PR #75 later merged a one-time UAT account provisioning utility into `sprint-staging` at `7073cb0`; this utility is an operational change and is not an additional product feature.
+
+Historical checkpoints and test execution records are retained separately in the [matrix](traceability.md), which identifies the version and environment for each executed check.
 
 | ID | Feature | Requirements | Sprint | Dependencies and completion outcome |
 |---|---|---|---|---|
@@ -26,3 +28,5 @@ The inventory describes the departmental purchase workflow in the integrated sta
 The department uses one approval stage and one server-designated Reviewer. CHG-001 extends F-02 with acknowledgement and retry after a failed history read. DEF-001 keeps long purchase text readable in the Requester and Reviewer workspaces.
 
 The F-01/F-02 contracts retain their retrospective-history disclosure. Sprint 2 and Sprint 3 contracts and their planned tests are indexed in the [matrix](traceability.md).
+
+The one-time UAT account provisioning utility introduced through PR #75 is maintained as an operational task separate from the F-01–F-07 product feature inventory. Its inclusion in staging does not establish that the utility has been executed or that production accounts have been modified.
