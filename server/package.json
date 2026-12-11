@@ -12,7 +12,8 @@
     "generate": "prisma generate",
     "migrate": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
-    "provision:users": "tsx prisma/provision-users.ts"
+    "provision:users": "tsx prisma/provision-users.ts",
+    "provision:uat-accounts": "tsx prisma/provision-uat-accounts.ts"
   },
   "keywords": [],
   "author": "",
@@ -46,7 +47,7 @@
     "@prisma/config": {
       "effect": "3.22.1"
     },
-    "cross-spawn": "7.1.0"
+    "cross-spawn": "7.1.1"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

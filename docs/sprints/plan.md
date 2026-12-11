@@ -25,4 +25,12 @@ Deliverable 2 is due 29 November and requires completed Sprint 2 plus tested Spr
 
 ## Current status
 
-At the 29 November checkpoint, staging `35ba917` includes F-01–F-05 and the F-06 Requester status filter. F-07 has its contract and four planned tests. The [Part C record](sprint-3/part-c-verification.md) documents the local walkthrough, results and remaining work. The [Part D matrix](../traceability.md) distinguishes staging source, executed tests and deployed evidence. Candidate verification remains due on an identified build.
+The 29 November checkpoint remains documented at staging commit `35ba917`. Since that checkpoint, PR #71 integrated F-07 into `sprint-staging` at commit `82a6890`. The integrated source contains F-01–F-07, including the F-06 Requester current-status filter and the F-07 decision summary interface and API.
+
+F-07 allows authenticated Requesters to view approved, rejected, returned and total decision counts for their own requests. The API restricts summary access to the Requester role, rejects unauthenticated users and Reviewers, and includes legacy approvals and rejections without history events exactly once. Manual local UAT confirmed Requester access (200), Reviewer access (403) and signed-out access (401).
+
+Automated verification was subsequently completed on local commit `0aea2fb`. The full backend test suite passed **113/113 tests across 10 test files**, and the full frontend test suite passed **38/38 tests across 7 test files**, giving **151/151 passing tests** in total. The frontend production build and backend production build also completed successfully; the backend build included TypeScript type checking. These results document local test and build execution, not verification of the final deployed production candidate.
+
+PR #73 integrated the Sprint 3 documentation updates. PR #75 subsequently merged a one-time UAT account provisioning utility into `sprint-staging` at merge commit `7073cb0`. This is an operational account-provisioning change and is separate from the F-01–F-07 product feature scope. Its inclusion in staging does not mean that the script has been executed or that production accounts have been changed.
+
+The [Part C record](sprint-3/part-c-verification.md) retains the original 29 November walkthrough and its test provenance. The [Part D matrix](../traceability.md) records implementation, test evidence and version information separately. Verification of the final deployed candidate, including its runtime and persistence checks, remains outstanding.

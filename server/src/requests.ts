@@ -93,6 +93,73 @@ requestRouter.patch("/:id/resubmit", requireAuth, requireRole("REQUESTER"), asyn
 });
 
 requestRouter.get(
+  "/mine/decision-summary",
+  requireAuth,
+  requireRole("REQUESTER"),
+  async (request: Request, response: Response): Promise<void> => {
+    try {
+      const user = (request as AuthRequest).currentUser!;
+
+      const [eventCounts, legacyApproved, legacyRejected] = await Promise.all([
+        prisma.reviewEvent.groupBy({
+          by: ["action"],
+          where: {
+            request: { requesterId: user.id },
+            action: {
+              in: ["APPROVED", "REJECTED", "RETURNED"],
+            },
+          },
+          _count: { _all: true },
+        }),
+
+        prisma.request.count({
+          where: {
+            requesterId: user.id,
+            status: "APPROVED",
+            reviewerId: { not: null },
+            decidedAt: { not: null },
+            history: {
+              none: { action: "APPROVED" },
+            },
+          },
+        }),
+
+        prisma.request.count({
+          where: {
+            requesterId: user.id,
+            status: "REJECTED",
+            reviewerId: { not: null },
+            decidedAt: { not: null },
+            history: {
+              none: { action: "REJECTED" },
+            },
+          },
+        }),
+      ]);
+
+      const countFor = (action: string): number =>
+        eventCounts.find((item) => item.action === action)?._count._all ?? 0;
+
+      const approved = countFor("APPROVED") + legacyApproved;
+      const rejected = countFor("REJECTED") + legacyRejected;
+      const returned = countFor("RETURNED");
+
+      response.json({
+        approved,
+        rejected,
+        returned,
+        total: approved + rejected + returned,
+      });
+    } catch (error) {
+  console.error("[F-07 decision summary error]", error);
+  response.status(500).json({
+    error: "Could not load your decision summary.",
+  });
+}
+  }
+);
+
+requestRouter.get(
   "/mine",
   requireAuth,
   requireRole("REQUESTER"),
@@ -113,8 +180,9 @@ requestRouter.get(
       });
 
       response.json(requests);
-    } catch {
-      response.status(500).json({ error: "Could not load your requests." });
-    }
+    } catch (error) {
+  console.error("[Request history error]", error);
+  response.status(500).json({ error: "Could not load your requests." });
+}
   }
 );

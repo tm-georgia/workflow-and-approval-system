@@ -28,6 +28,7 @@ The department uses **one approval stage and one server-designated Reviewer**. E
 - Real payment processing, external messaging, and external APIs.
 - Docker, CI/CD, and GCP deployment for Deliverable 1; these are Lab 5 work.
 - A separate cloud staging environment.
+- One-time operational UAT account provisioning as part of the normal product workflow or automatic production deployment.
 
 ## 5. Functional requirements
 
@@ -48,7 +49,7 @@ The department uses **one approval stage and one server-designated Reviewer**. E
 ### Sprint 3
 
 - **FR-09 — Filter requests:** A user can filter only the requests they are authorized to view using agreed status/workflow fields.
-- **FR-10 — Decision summaries:** Authorized users can view summaries calculated from persisted decisions within their permitted scope.
+- **FR-10 — Decision summaries:** An authenticated Requester can view decision summaries calculated from persisted decisions for their own requests.
 
 ## 6. Business rules
 
@@ -83,6 +84,14 @@ The department uses **one approval stage and one server-designated Reviewer**. E
 
 ## 9. Implementation status
 
-The staging source at `35ba917` contains F-01–F-05 and the Requester status filter from F-06. Owners can retrieve reasons for approval, rejection and return in their own ordered history. Clearing the filter restores all their requests. Assigned Reviewer history access and additional filter fields remain team decisions. F-07 has a contract and planned tests. The [traceability matrix](traceability.md) records execution and version separately for each requirement.
+The integrated product feature baseline at commit `82a6890` contains F-01–F-07. F-01–F-05 support authentication, request submission, approval and rejection, decision reasons, ordered review history, return and resubmission. F-06 provides the Requester with a current-status filter on their own request list. Clearing the filter restores all their requests.
+
+F-07 is integrated in both the frontend and backend. Authenticated Requesters can view approved, rejected, returned and total decision counts for their own requests. The API restricts access to the Requester role and rejects unauthenticated users and Reviewers. Legacy approvals and rejections without corresponding history events are included exactly once in the summary.
+
+Automated verification was subsequently completed on local commit `0aea2fb`. The full backend test suite passed **113/113 tests across 10 test files**, and the full frontend test suite passed **38/38 tests across 7 test files**, giving **151/151 passing tests** in total. The frontend production build and backend production build also completed successfully; the backend build included TypeScript type checking. These results document local test and build execution and do not, by themselves, establish that the final deployed production candidate has passed verification.
+
+The latest staging merge commit is `7073cb0`, which includes PR #75 and its one-time UAT account provisioning utility. This is an operational account-provisioning change, not an additional F-01–F-07 product feature. The utility is intended for a separately controlled operational task; its inclusion in staging does not establish that it has been executed or that production accounts have been modified.
+
+The implementation and automated tests are recorded in the source repository. The [traceability matrix](traceability.md) records execution evidence and the version tested separately for each requirement.
 
 **Approved baseline maintenance.** DOC-001 revised the F-02 contract before CHG-001 implementation. A saved purchase could appear to have failed when the following history read failed. The approved revision preserves the submission acknowledgement and lets the owner retry the read without creating another purchase. F-02 AC-06–AC-11 extend FR-02/FR-03. PR #52 integrated the change at `5328f22`. DEF-001 corrected long text overflow in both workspaces (PR #45, `7df0cc6`). These changes preserve the original workflow and AD-01–AD-07. The F-01/F-02 contracts retain their original retrospective timing. [F-02 contract and revision history](sprints/sprint-1/F-02-requester.md)
