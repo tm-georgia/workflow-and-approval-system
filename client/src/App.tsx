@@ -3,6 +3,7 @@ import "./App.css";
 import ReturnedRequestForm from "./ReturnedRequestForm";
 import ReviewerWorkspace from "./ReviewerWorkspace";
 import ReleaseBadge from "./ReleaseBadge";
+import DecisionSummary from "./DecisionSummary";
 
 type User = {
   id: number;
@@ -240,7 +241,9 @@ function AppWorkspace() {
       {success && <p className="success" role="status">{success}</p>}
 
       {user.role === "REQUESTER" ? (
-        <div className="columns">
+  <>
+    <DecisionSummary />
+    <div className="columns">
           <section className="card">
             <h2>Submit a request</h2>
             <p className="muted">Your request will be saved as Pending.</p>
@@ -328,10 +331,11 @@ function AppWorkspace() {
               </ul>
             )}
           </section>
-        </div>
-      ) : (
-        <ReviewerWorkspace key={user.id} />
-      )}
+           </div>
+  </>
+) : (
+  <ReviewerWorkspace key={user.id} />
+)}
     </main>
   );
 }
