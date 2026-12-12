@@ -139,6 +139,8 @@ function AppWorkspace() {
     setHistoryLoading(false);
     setUser(null);
     setRequests([]);
+    setTitle("");
+    setDescription("");
     setPassword("");
     setError("");
     setSuccess("");
