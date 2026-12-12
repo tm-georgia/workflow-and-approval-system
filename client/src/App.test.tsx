@@ -156,7 +156,7 @@ describe("Requester website journey", () => {
       )
     ).toBeInTheDocument();
   });
-    it("TEST-07: retries history successfully without submitting again", async () => {
+  it("TEST-07: retries history successfully without submitting again", async () => {
     const user = userEvent.setup();
     const savedRequests: Array<Record<string, unknown>> = [];
     let mineCalls = 0;
@@ -251,7 +251,7 @@ describe("Requester website journey", () => {
     expect(postCalls).toBe(1);
     expect(mineCalls).toBe(3);
   });
-    it("TEST-08: preserves previous history when retry fails", async () => {
+  it("TEST-08: preserves previous history when retry fails", async () => {
     const user = userEvent.setup();
     let mineCalls = 0;
     let postCalls = 0;
@@ -345,7 +345,7 @@ describe("Requester website journey", () => {
     // No duplicate submission.
     expect(postCalls).toBe(1);
   });
-    it("TEST-09: shows loading feedback and prevents duplicate retries", async () => {
+  it("TEST-09: shows loading feedback and prevents duplicate retries", async () => {
     const user = userEvent.setup();
     let mineCalls = 0;
     let postCalls = 0;
@@ -434,13 +434,81 @@ describe("Requester website journey", () => {
     finishRetry(fakeResponse([]));
 
     // Wait for the retry to finish and confirm the warning is cleared.
-await waitFor(() => {
-  expect(
-    screen.queryByRole("button", { name: "Retry history" })
-  ).not.toBeInTheDocument();
-});
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: "Retry history" })
+      ).not.toBeInTheDocument();
+    });
 
     expect(postCalls).toBe(1);
     expect(mineCalls).toBe(3);
   });
+
+  it("TEST-DEF-002: clears unsaved form data when switching requester accounts", async () => {
+    const user = userEvent.setup();
+
+    const fakeFetch = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const path = String(input);
+        const method = init?.method ?? "GET";
+
+        if (path === "/api/auth/me") {
+          return fakeResponse({ error: "Please sign in." }, 401);
+        }
+
+        if (path === "/api/auth/login") {
+          const body = JSON.parse(String(init?.body ?? "{}"));
+
+          return fakeResponse({
+            id: body.email === "requester-a@example.test" ? 1 : 2,
+            email: body.email,
+            role: "REQUESTER",
+          });
+        }
+
+        if (path === "/api/auth/logout" && method === "POST") {
+          return fakeResponse({ message: "Signed out." });
+        }
+
+        if (path === "/api/requests/mine") {
+          return fakeResponse([]);
+        }
+
+        throw new Error(`Unexpected request: ${method} ${path}`);
+      }
+    );
+
+    vi.stubGlobal("fetch", fakeFetch);
+    render(<App />);
+
+    // Requester A signs in.
+    await user.type(
+      await screen.findByLabelText("Email"),
+      "requester-a@example.test"
+    );
+    await user.type(screen.getByLabelText("Password"), "password-a");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Requester A enters an unsaved draft.
+    await user.type(screen.getByLabelText("Title"), "PRIVATE-DRAFT-A");
+    await user.type(
+      screen.getByLabelText("Description"),
+      "ONLY-REQUESTER-A"
+    );
+
+    // Requester A signs out.
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    // Requester B signs in.
+    const emailInput = await screen.findByLabelText("Email");
+    await user.clear(emailInput);
+    await user.type(emailInput, "requester-b@example.test");
+    await user.type(screen.getByLabelText("Password"), "password-b");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    // Requester B must receive an empty form.
+    expect(await screen.findByLabelText("Title")).toHaveValue("");
+    expect(screen.getByLabelText("Description")).toHaveValue("");
+  });
+
 });
