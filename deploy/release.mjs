@@ -121,7 +121,7 @@ export function verifiedImages(record, context) {
 export function manifest(kind, images, context, resourceVersion) {
   const values = kind === 'backend'
     ? { 'backend-image': images.backend, 'service-account': serviceAccount('backend'),
-      'reviewer-email': 'lab5-reviewer@example.test', 'runtime-db-version': context.dbVersion, 'jwt-version': context.jwtVersion }
+      'reviewer-email': 'reviewer@example.test', 'runtime-db-version': context.dbVersion, 'jwt-version': context.jwtVersion }
     : { 'nginx-image': images.frontend, 'helper-image': images['token-helper'], 'backend-url': settings.backend,
       'service-account': serviceAccount('frontend') };
   const service = parse(renderService(kind, values));
